@@ -105,6 +105,17 @@ Deno.test("sendWxPusher returns the provider message ID on success", async () =>
   assertEquals(result, "message-1");
 });
 
+Deno.test("sendWxPusher accepts a numeric provider message ID", async () => {
+  const result = await sendWxPusher(
+    async () => Response.json({ code: 1000, msg: "ok", data: { messageId: 12345 } }),
+    "SPT-secret",
+    "body",
+    "summary",
+  );
+
+  assertEquals(result, "12345");
+});
+
 Deno.test("sendWxPusher excludes SPT from rejected errors", async () => {
   await assertRejects(
     () => sendWxPusher(

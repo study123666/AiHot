@@ -9,6 +9,12 @@ export class WxPusherError extends Error {
 
 const endpoint = "https://wxpusher.zjiecode.com/api/send/message/simple-push";
 
+const asMessageId = (value: unknown): string => {
+  if (typeof value === "string" && value) return value;
+  if (typeof value === "number" && Number.isFinite(value)) return String(value);
+  return "";
+};
+
 export const sendWxPusher = async (
   fetchImpl: FetchImpl,
   spt: string,
@@ -45,9 +51,7 @@ export const sendWxPusher = async (
   const data = typeof record.data === "object" && record.data !== null
     ? record.data as Record<string, unknown>
     : {};
-  const messageId = typeof data.messageId === "string"
-    ? data.messageId
-    : typeof data.id === "string" ? data.id : "";
+  const messageId = asMessageId(data.messageId) || asMessageId(data.id);
   if (!messageId) throw new WxPusherError("provider_invalid_response");
 
   return messageId;
