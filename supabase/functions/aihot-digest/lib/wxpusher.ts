@@ -46,13 +46,13 @@ export const sendWxPusher = async (
   const record = typeof payload === "object" && payload !== null
     ? payload as Record<string, unknown>
     : {};
-  if (record.code !== 1000) throw new WxPusherError("provider_rejected");
+  if (record.code !== 1000 && record.code !== "1000") {
+    throw new WxPusherError("provider_rejected");
+  }
 
   const data = typeof record.data === "object" && record.data !== null
     ? record.data as Record<string, unknown>
     : {};
   const messageId = asMessageId(data.messageId) || asMessageId(data.id);
-  if (!messageId) throw new WxPusherError("provider_invalid_response");
-
   return messageId;
 };
