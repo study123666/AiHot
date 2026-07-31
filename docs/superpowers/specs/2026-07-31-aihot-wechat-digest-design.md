@@ -27,7 +27,7 @@ Supabase Postgres 仅保存运行审计、配置和去重数据；WxPusher 的 S
 
 `source_state`：保存 AI HOT 条目接口的 ETag 和最近成功读取时间。请求携带 `If-None-Match`；若上游返回 304，在计划任务中跳过重复推送。
 
-所有表位于 `private` schema，不对 Data API 暴露。没有面向浏览器的公开数据表或 RLS 策略需求。
+所有表位于 `public` schema，以便 Edge Function 使用内置服务角色客户端写入运行记录；每张表都启用 RLS，且不创建任何 `anon` 或 `authenticated` 策略，因此浏览器和普通登录用户不能读取或修改这些数据。服务角色密钥只存在于 Edge Function 运行环境，不进入客户端或代码库。
 
 ## 请求与安全边界
 

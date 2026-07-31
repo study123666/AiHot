@@ -76,9 +76,54 @@ Deno.test("fetchAiHotItems returns not_modified for 304", async () => {
   assertEquals(result, { kind: "not_modified", etag: "etag-2" });
 });
 
+Deno.test("fetchAiHotItems retries 429 using Retry-After", async () => {
+  let attempts = 0;
+  const delays: number[] = [];
+  const result = await fetchAiHotItems(
+    async () => {
+      attempts += 1;
+      if (attempts === 1) {
+        return new Response(null, { status: 429, headers: { "retry-after": "3" } });
+      }
+      return Response.json({ schemaVersion: 1, items: [] });
+    },
+    null,
+    async (milliseconds) => delays.push(milliseconds),
+  );
+
+  assertEquals(attempts, 2);
+  assertEquals(delays, [3_000]);
+  assertEquals(result, { kind: "items", etag: null, items: [] });
+});
+
+Deno.test("fetchAiHotItems retries 503 twice and then returns the source error", async () => {
+  let attempts = 0;
+  const delays: number[] = [];
+
+  await assertRejects(
+    () => fetchAiHotItems(
+      async () => {
+        attempts += 1;
+        return new Response(null, { status: 503 });
+      },
+      null,
+      async (milliseconds) => delays.push(milliseconds),
+    ),
+    "source_http_503",
+    "upstream-secret",
+  );
+
+  assertEquals(attempts, 3);
+  assertEquals(delays, [1_000, 2_000]);
+});
+
 Deno.test("source errors do not include the upstream response body", async () => {
   await assertRejects(
-    () => fetchAiHotItems(async () => new Response("secret upstream detail", { status: 503 })),
+    () => fetchAiHotItems(
+      async () => new Response("secret upstream detail", { status: 503 }),
+      null,
+      async () => {},
+    ),
     "source_http_503",
     "secret upstream detail",
   );
